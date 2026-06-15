@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Formulaire 2</title>
+</head>
+<body>
+
+<div id="statut">⏳ Vérification du paiement...</div>
+
+<div id="contenu" style="display:none">
+  <h2>Paiement confirmé ✔</h2>
+  <form id="form2">
+    <input id="classe" placeholder="Classe" required>
+    <input id="telephone" placeholder="Téléphone" required>
+    <button type="submit">Envoyer</button>
+  </form>
+  <div id="msg-form2"></div>
+</div>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2uuJo--Wf4hrFaHw3EyCx8LticIq0RkRiIDgES-ay14kq-23P3y7ustKJRWyxv1E2/exec";
+
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+
+// ✅ CORRECTION : attendre 1.5s pour laisser le temps au doGet() de marquer PAYÉ
+async function verifierPaiement() {
+  if (!id) {
+    document.getElementById("statut").textContent = "❌ ID manquant dans l'URL.";
+    return;
+  }
+
+  await new Promise(r => setTimeout(r, 1500)); // attendre que le Sheet soit mis à jour
+
+  let tentatives = 0;
+  const maxTentatives = 5;
+
+  async function essayer() {
+    tentatives++;
+    try {
+      const res = await fetch(APPS_SCRIPT_URL + "?action=verifier&id=" + id);
+      const texte = await res.text();
+
+      if (texte.trim() === "PAYÉ") {
+        document.getElementById("statut").style.display = "none";
+        document.getElementById("contenu").style.display = "block";
+      } else if (tentatives < maxTentatives) {
+        // ✅ Réessayer toutes les 2 secondes (max 5 fois)
+        document.getElementById("statut").textContent = `⏳ Vérification... (${tentatives}/${maxTentatives})`;
+        setTimeout(essayer, 2000);
+      } else {
+        document.getElementById("statut").textContent = "❌ Paiement non confirmé après plusieurs tentatives. Statut: " + texte;
+      }
+    } catch (err) {
+      document.getElementById("statut").textContent = "❌ Erreur: " + err.message;
+    }
+  }
+
+  essayer();
+}
+
+verifierPaiement();
+
+// ✅ NOUVEAU : soumission du formulaire 2 vers le Sheet
+document.getElementById("form2").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const data = {
+    action: "form2",  // ← distingue du doPost de paiement
+    id: id,
+    classe: document.getElementById("classe").value,
+    telephone: document.getElementById("telephone").value
+  };
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
+    const texte = await res.text();
+    document.getElementById("msg-form2").textContent = "✅ Enregistrement réussi !";
+  } catch (err) {
+    document.getElementById("msg-form2").textContent = "❌ Erreur: " + err.message;
+  }
+});
+</script>
+
+</body>
+</html>

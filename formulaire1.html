@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Formulaire 1 - Paiement</title>
+</head>
+<body>
+
+<h2>Formulaire de paiement</h2>
+
+<form id="form1">
+  <input id="nom" placeholder="Nom" required>
+  <input id="montant" placeholder="Montant" required>
+  <button type="submit">Payer</button>
+</form>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2uuJo--Wf4hrFaHw3EyCx8LticIq0RkRiIDgES-ay14kq-23P3y7ustKJRWyxv1E2/exec";
+
+document.getElementById("form1").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const nom = encodeURIComponent(document.getElementById("nom").value);
+  const montant = encodeURIComponent(document.getElementById("montant").value);
+
+  const url = APPS_SCRIPT_URL + "?action=payer&nom=" + nom + "&montant=" + montant;
+
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    const json = JSON.parse(text);
+
+    if (json.payment_url) {
+      window.location.href = json.payment_url;
+    } else {
+      alert("❌ Erreur: " + JSON.stringify(json));
+    }
+  } catch (err) {
+    alert("❌ Erreur: " + err.message);
+  }
+});
+</script>
+
+</body>
+</html>
